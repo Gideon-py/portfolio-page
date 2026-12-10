@@ -1,59 +1,82 @@
+/* Design-Tokens: zentrale Werte für Farben und Abstände */
+:root {
+    --color-bg: #ffffff;
+    --color-text: #1a1a1a;
+    --color-surface-dark: #222222;
+    --color-on-dark: #ffffff;
+    --color-on-dark-muted: #cccccc;
+    --color-border: #cccccc;
+    --color-hover: #dddddd;
+
+    --space-s: 10px;
+    --space-m: 20px;
+    --space-l: 30px;
+    --space-xl: 50px;
+}
+
 body {
     font-family: Arial, sans-serif;
     margin: 0;
-    background-color: white;
-    color: black;
+    background-color: var(--color-bg);
+    color: var(--color-text);
 }
 
 header {
-    background-color: #222222;
-    color: white;
-    padding: 30px;
+    background-color: var(--color-surface-dark);
+    color: var(--color-on-dark);
+    padding: var(--space-l);
     text-align: center;
 }
 
 nav {
-    margin-top: 20px;
+    margin-top: var(--space-m);
 }
 
 nav a {
-    color: white;
-    margin: 10px;
+    color: var(--color-on-dark);
+    margin: var(--space-s);
+}
+
+nav a:hover {
+    color: var(--color-on-dark-muted);
 }
 
 main {
     max-width: 900px;
     margin: 0 auto;
-    padding: 30px;
+    padding: var(--space-l);
 }
 
 section {
-    margin-bottom: 50px;
+    margin-bottom: var(--space-xl);
 }
 
 .project {
-    border: 1px solid #cccccc;
-    padding: 20px;
-    margin-bottom: 20px;
+    border: 1px solid var(--color-border);
+    padding: var(--space-m);
+    margin-bottom: var(--space-m);
 }
 
 button {
-    padding: 10px 20px;
+    padding: var(--space-s) var(--space-m);
     font-size: 16px;
     cursor: pointer;
 }
 
 button:hover {
-    background-color: #dddddd;
+    background-color: var(--color-hover);
+}
+
+/* Sichtbarer Fokus für Tastatur-Navigation */
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
 }
 
 footer {
-    background-color: #222222;
-    color: white;
+    background-color: var(--color-surface-dark);
+    color: var(--color-on-dark);
     text-align: center;
-    padding: 20px;
-}
-
-nav a:hover {
-    color: #cccccc;
+    padding: var(--space-m);
 }
