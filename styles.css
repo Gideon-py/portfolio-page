@@ -2,9 +2,7 @@
 :root {
     --color-bg: #ffffff;
     --color-text: #1a1a1a;
-    --color-surface-dark: #222222;
-    --color-on-dark: #ffffff;
-    --color-on-dark-muted: #cccccc;
+    --color-text-muted: #555555;
     --color-border: #cccccc;
     --color-hover: #dddddd;
 
@@ -74,24 +72,70 @@ button {
     font: inherit;
 }
 
-header {
-    background-color: var(--color-surface-dark);
-    color: var(--color-on-dark);
-    padding: var(--space-l);
-    text-align: center;
+/* Ruhiger, heller Header; ab Tablet-Breite bleibt er beim Scrollen sichtbar */
+.site-header {
+    background-color: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
 }
 
-nav {
-    margin-top: var(--space-m);
+.header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: var(--space-m) var(--space-l);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s) var(--space-l);
 }
 
-nav a {
-    color: var(--color-on-dark);
-    margin: var(--space-s);
+.brand h1 {
+    margin: 0;
 }
 
-nav a:hover {
-    color: var(--color-on-dark-muted);
+.tagline {
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s) var(--space-m);
+}
+
+.nav-list a {
+    display: inline-block;
+    padding: 4px 0;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+    transition: color 150ms ease-out;
+}
+
+.nav-list a:hover {
+    color: var(--color-text);
+}
+
+.nav-list a[aria-current="true"] {
+    color: var(--color-text);
+    text-decoration-line: underline;
+}
+
+@media (min-width: 48rem) and (min-height: 36rem) {
+    .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    section[id] {
+        scroll-margin-top: 8rem;
+    }
 }
 
 main {
@@ -126,9 +170,10 @@ button:focus-visible {
     outline-offset: 3px;
 }
 
+/* Footer passend zum hellen Header */
 footer {
-    background-color: var(--color-surface-dark);
-    color: var(--color-on-dark);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
     text-align: center;
     padding: var(--space-m);
 }
