@@ -1,53 +1,53 @@
 "use strict";
 
+// Kurze Helfer, um Elemente auszuwählen
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+
 // Jahr im Footer automatisch aktuell halten
-const yearElement = document.getElementById("year");
+const yearElement = $("#year");
 
 if (yearElement) {
     yearElement.textContent = String(new Date().getFullYear());
 }
 
-const button = document.getElementById("helloButton");
+const button = $("#helloButton");
 
 // Aktiven Navigationslink beim Scrollen markieren
-const navLinks = document.querySelectorAll('.nav-list a[href^="#"]');
-const sections = Array.from(navLinks)
-    .map(function (link) {
-        return document.querySelector(link.getAttribute("href"));
-    })
+const navLinks = $$('.nav-list a[href^="#"]');
+const sections = navLinks
+    .map((link) => $(link.getAttribute("href")))
     .filter(Boolean);
 
-function setActiveLink(id) {
-    navLinks.forEach(function (link) {
-        if (link.getAttribute("href") === "#" + id) {
+const setActiveLink = (id) => {
+    navLinks.forEach((link) => {
+        if (link.getAttribute("href") === `#${id}`) {
             link.setAttribute("aria-current", "true");
         } else {
             link.removeAttribute("aria-current");
         }
     });
-}
+};
 
 if ("IntersectionObserver" in window && sections.length > 0) {
     // Aktiv ist die Sektion, die das obere Drittel des Fensters kreuzt
-    const sectionObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
+    const sectionObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
             if (entry.isIntersecting) {
                 setActiveLink(entry.target.id);
             }
         });
     }, { rootMargin: "-30% 0px -60% 0px" });
 
-    sections.forEach(function (section) {
-        sectionObserver.observe(section);
-    });
+    sections.forEach((section) => sectionObserver.observe(section));
 
     // Am Seitenende die letzte Sektion markieren, auch wenn sie kurz ist
-    const footer = document.querySelector("footer");
+    const footer = $("footer");
 
     if (footer) {
-        const footerObserver = new IntersectionObserver(function (entries) {
-            if (entries[0].isIntersecting) {
-                setActiveLink(sections[sections.length - 1].id);
+        const footerObserver = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+                setActiveLink(sections.at(-1).id);
             }
         }, { threshold: 1 });
 
@@ -57,7 +57,7 @@ if ("IntersectionObserver" in window && sections.length > 0) {
 
 // Nur ausführen, wenn der Button auf der Seite existiert
 if (button) {
-    button.addEventListener("click", function () {
+    button.addEventListener("click", () => {
         alert("Danke für deinen Besuch auf meinem Portfolio!");
     });
 }
