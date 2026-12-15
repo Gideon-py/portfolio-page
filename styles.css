@@ -350,3 +350,7 @@ footer {
     text-align: center;
     padding: var(--space-m);
 }
+
+footer p {
+    margin-inline: auto;
+}
