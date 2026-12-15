@@ -18,10 +18,13 @@
     --color-text-muted: oklch(0.46 0.02 215);
     --color-border: oklch(0.89 0.01 215);
     --color-accent: oklch(0.45 0.075 215);
+    --color-accent-soft: oklch(0.955 0.015 215);
     --color-accent-strong: oklch(0.38 0.065 215);
     --color-on-accent: oklch(0.99 0.005 215);
 
     --radius-m: 0.625rem;
+    --radius-l: 1rem;
+    --shadow-lift: 0 0.75rem 1.5rem -0.75rem oklch(0.22 0.015 215 / 0.2);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* Abstände wachsen fliessend mit der Fensterbreite */
@@ -174,10 +177,70 @@ section {
     margin-bottom: var(--space-xl);
 }
 
+/* Projekte: subgrid hält Titel, Text, Tags und Link der Karten auf einer Linie */
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-m);
+}
+
 .project {
+    position: relative;
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0.75rem;
+    padding: var(--space-l);
     border: 1px solid var(--color-border);
-    padding: var(--space-m);
-    margin-bottom: var(--space-m);
+    border-radius: var(--radius-l);
+
+    & h3,
+    & p {
+        margin: 0;
+    }
+
+    /* Die ganze Karte ist anklickbar */
+    & a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+    }
+
+    &:hover {
+        border-color: var(--color-accent);
+        box-shadow: var(--shadow-lift);
+    }
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & li {
+        padding: 0.125rem 0.625rem;
+        border-radius: 999px;
+        background-color: var(--color-accent-soft);
+        color: var(--color-accent-strong);
+        font-size: 0.875rem;
+    }
+}
+
+.project-footer {
+    margin-top: 0.5rem;
+}
+
+/* Feste Zeilenhöhe, damit beim Laden des Datums nichts springt */
+.project .project-updated {
+    min-height: 1lh;
+    margin-top: 0.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
 }
 
 .button {
@@ -243,6 +306,14 @@ section {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .project {
+        transition: translate 200ms var(--ease-out), border-color 200ms, box-shadow 200ms;
+
+        &:hover {
+            translate: 0 -0.125rem;
+        }
+    }
+
     .more {
         transition: grid-template-rows 300ms var(--ease-out), visibility 300ms;
     }
@@ -254,6 +325,7 @@ section {
 
 /* Ohne JavaScript: Text direkt zeigen, Button ausblenden */
 @media (scripting: none) {
+    .project-updated,
     #about-toggle {
         display: none;
     }

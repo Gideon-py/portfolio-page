@@ -63,3 +63,43 @@ if (aboutToggle) {
         aboutToggle.setAttribute("aria-expanded", String(!isOpen));
     });
 }
+
+// Letzte Aktualisierung der Projekte über die öffentliche GitHub-API anzeigen
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const relativeTime = new Intl.RelativeTimeFormat("de", { numeric: "auto" });
+
+const formatRelative = (date) => {
+    const days = Math.floor((Date.now() - date.getTime()) / DAY_IN_MS);
+
+    if (days >= 365) {
+        return relativeTime.format(-Math.floor(days / 365), "year");
+    }
+
+    if (days >= 30) {
+        return relativeTime.format(-Math.floor(days / 30), "month");
+    }
+
+    return relativeTime.format(-days, "day");
+};
+
+const showLastUpdate = async (element) => {
+    try {
+        const response = await fetch(`https://api.github.com/repos/Gideon-py/${element.dataset.repo}`);
+
+        if (!response.ok) {
+            throw new Error(`GitHub-API: Status ${response.status}`);
+        }
+
+        const { pushed_at: pushedAt } = await response.json();
+        const time = document.createElement("time");
+
+        time.dateTime = pushedAt;
+        time.textContent = formatRelative(new Date(pushedAt));
+        element.append("Zuletzt aktualisiert: ", time);
+    } catch {
+        // Ohne Antwort der API bleibt die Karte einfach ohne Datum
+        element.hidden = true;
+    }
+};
+
+$$("[data-repo]").forEach(showLastUpdate);
