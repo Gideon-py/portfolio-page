@@ -17,8 +17,12 @@
     --color-text: oklch(0.22 0.015 215);
     --color-text-muted: oklch(0.46 0.02 215);
     --color-border: oklch(0.89 0.01 215);
-    --color-hover: oklch(0.95 0.012 215);
     --color-accent: oklch(0.45 0.075 215);
+    --color-accent-strong: oklch(0.38 0.065 215);
+    --color-on-accent: oklch(0.99 0.005 215);
+
+    --radius-m: 0.625rem;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* Abstände wachsen fliessend mit der Fensterbreite */
     --space-s: 0.625rem;
@@ -92,10 +96,6 @@ a {
 
 a:hover {
     text-decoration-thickness: 2px;
-}
-
-button {
-    font: inherit;
 }
 
 /* Ruhiger, heller Header; ab Tablet-Breite bleibt er beim Scrollen sichtbar */
@@ -180,13 +180,88 @@ section {
     margin-bottom: var(--space-m);
 }
 
-button {
-    padding: var(--space-s) var(--space-m);
+.button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 0;
+    border-radius: var(--radius-m);
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font: inherit;
+    font-weight: 600;
     cursor: pointer;
+    transition: background-color 150ms ease-out, scale 150ms ease-out;
+
+    &:hover {
+        background-color: var(--color-accent-strong);
+    }
+
+    &:active {
+        scale: 0.97;
+    }
 }
 
-button:hover {
-    background-color: var(--color-hover);
+.icon {
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Aufklappbarer Zusatztext: der Zustand kommt aus aria-expanded am Button */
+.more {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+}
+
+.more-inner {
+    min-height: 0;
+    overflow: hidden;
+
+    & p {
+        margin-block: var(--space-m) 0;
+    }
+}
+
+[aria-expanded="true"] {
+    & .icon {
+        rotate: 180deg;
+    }
+
+    & + .more {
+        grid-template-rows: 1fr;
+        visibility: visible;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .more {
+        transition: grid-template-rows 300ms var(--ease-out), visibility 300ms;
+    }
+
+    .button .icon {
+        transition: rotate 300ms var(--ease-out);
+    }
+}
+
+/* Ohne JavaScript: Text direkt zeigen, Button ausblenden */
+@media (scripting: none) {
+    #about-toggle {
+        display: none;
+    }
+
+    .more {
+        grid-template-rows: 1fr;
+        visibility: visible;
+    }
 }
 
 /* Sichtbarer Fokus für Tastatur-Navigation */

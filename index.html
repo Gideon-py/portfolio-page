@@ -47,9 +47,22 @@
                 mit denen ich bereits gearbeitet habe.
             </p>
 
-            <button id="helloButton">
+            <button type="button" class="button" id="about-toggle" aria-expanded="false" aria-controls="about-more">
                 Mehr über mich
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                </svg>
             </button>
+
+            <div class="more" id="about-more">
+                <div class="more-inner">
+                    <p>
+                        Wirtschaftsinformatik verbindet Informatik mit Betriebswirtschaft.
+                        Die Projekte auf dieser Seite reichen vom Python-Skript bis zur Web-App.
+                        Den Quellcode dazu findest du jeweils auf GitHub.
+                    </p>
+                </div>
+            </div>
         </section>
 
 

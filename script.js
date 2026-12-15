@@ -11,8 +11,6 @@ if (yearElement) {
     yearElement.textContent = String(new Date().getFullYear());
 }
 
-const button = $("#helloButton");
-
 // Aktiven Navigationslink beim Scrollen markieren
 const navLinks = $$('.nav-list a[href^="#"]');
 const sections = navLinks
@@ -55,9 +53,13 @@ if ("IntersectionObserver" in window && sections.length > 0) {
     }
 }
 
-// Nur ausführen, wenn der Button auf der Seite existiert
-if (button) {
-    button.addEventListener("click", () => {
-        alert("Danke für deinen Besuch auf meinem Portfolio!");
+// "Mehr über mich" auf- und zuklappen; die Darstellung übernimmt das CSS
+const aboutToggle = $("#about-toggle");
+
+if (aboutToggle) {
+    aboutToggle.addEventListener("click", () => {
+        const isOpen = aboutToggle.getAttribute("aria-expanded") === "true";
+
+        aboutToggle.setAttribute("aria-expanded", String(!isOpen));
     });
 }
