@@ -9,41 +9,74 @@
 
 /* Design-Tokens: zentrale Werte für Farben, Abstände und Schrift */
 :root {
-    /* Wird auf "light dark" umgestellt, sobald es dunkle Farbwerte gibt */
-    color-scheme: light;
+    color-scheme: light dark;
 
-    /* Neutrale Töne und eine einzige Akzentfarbe (Petrol) */
-    --color-bg: oklch(1 0 0);
-    --color-text: oklch(0.22 0.015 215);
-    --color-text-muted: oklch(0.46 0.02 215);
-    --color-border: oklch(0.89 0.01 215);
-    --color-accent: oklch(0.45 0.075 215);
-    --color-accent-soft: oklch(0.955 0.015 215);
-    --color-accent-strong: oklch(0.38 0.065 215);
-    --color-on-accent: oklch(0.99 0.005 215);
+    /* Neutrale Töne und eine einzige Akzentfarbe (Petrol), jeweils hell und dunkel */
+    --color-bg: light-dark(oklch(1 0 0), oklch(0.19 0.015 215));
+    --color-surface: light-dark(oklch(0.97 0.008 215), oklch(0.235 0.02 215));
+    --color-text: light-dark(oklch(0.22 0.015 215), oklch(0.94 0.008 215));
+    --color-text-muted: light-dark(oklch(0.46 0.02 215), oklch(0.75 0.02 215));
+    --color-border: light-dark(oklch(0.89 0.01 215), oklch(0.34 0.02 215));
+    --color-control: light-dark(oklch(0.62 0.03 215), oklch(0.55 0.03 215));
+    --color-accent: light-dark(oklch(0.45 0.075 215), oklch(0.81 0.095 210));
+    --color-accent-soft: light-dark(oklch(0.94 0.02 215), oklch(0.3 0.035 215));
+    --color-accent-strong: light-dark(oklch(0.38 0.065 215), oklch(0.88 0.075 210));
+    --color-on-accent: light-dark(oklch(0.99 0.005 215), oklch(0.2 0.03 215));
+    --color-night: light-dark(oklch(0.3 0.04 230 / 0.16), oklch(0.1 0.02 230 / 0.5));
 
     --radius-m: 0.625rem;
     --radius-l: 1rem;
-    --shadow-lift: 0 0.75rem 1.5rem -0.75rem oklch(0.22 0.015 215 / 0.2);
+    --shadow-float: 0 0.5rem 1.25rem -0.5rem oklch(0.22 0.015 215 / 0.35);
+
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-swap: cubic-bezier(0.2, 0, 0, 1);
 
     /* Abstände wachsen fliessend mit der Fensterbreite */
-    --space-s: 0.625rem;
+    --space-s: 0.75rem;
     --space-m: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
     --space-l: clamp(1.25rem, 0.9rem + 1.6vw, 2rem);
-    --space-xl: clamp(3rem, 2.2rem + 3.4vw, 5rem);
+    --space-xl: clamp(2.5rem, 1.8rem + 3vw, 4rem);
+    --space-2xl: clamp(4.5rem, 3rem + 6vw, 8rem);
 
-    /* Typografie: fliessende Skala mit rund 1.25× Schritten */
+    /* Typografie: fliessende Skala */
     --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
+    --text-small: 0.875rem;
     --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
-    --text-h3: clamp(1.125rem, 1.05rem + 0.35vw, 1.35rem);
-    --text-h2: clamp(1.41rem, 1.3rem + 0.5vw, 1.6875rem);
-    --text-h1: clamp(1.8rem, 1.63rem + 0.8vw, 2.25rem);
+    --text-lead: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+    --text-h3: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+    --text-h2: clamp(1.625rem, 1.4rem + 1.1vw, 2.25rem);
+    --text-h1: clamp(2rem, 1.15rem + 3.9vw, 3.75rem);
     --measure: 65ch;
-    --page-width: 60rem;
+    --page-width: 68rem;
+    --header-height: 4.5rem;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+/* Beim Wechsel des Designs sollen alle Farben gleichzeitig umschalten */
+.switching-theme * {
+    transition: none !important;
+}
+
+
+/* --- Grundlagen --- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
 html {
+    accent-color: var(--color-accent);
+    scrollbar-color: var(--color-control) transparent;
+    scroll-padding-block-start: var(--space-l);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
@@ -51,44 +84,69 @@ html {
 }
 
 body {
-    font-family: var(--font-sans);
-    font-size: var(--text-base);
-    line-height: 1.6;
     margin: 0;
     background-color: var(--color-bg);
     color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.6;
+}
+
+::selection {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
 }
 
 h1,
 h2,
-h3 {
-    line-height: 1.2;
+h3,
+h4 {
+    margin: 0;
     font-weight: 700;
+    line-height: 1.2;
     text-wrap: balance;
 }
 
 h1 {
     font-size: var(--text-h1);
-    letter-spacing: -0.02em;
-    margin: 0 0 0.25em;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    text-wrap: wrap;
+}
+
+.keep-together {
+    white-space: nowrap;
 }
 
 h2 {
     font-size: var(--text-h2);
-    letter-spacing: -0.01em;
-    margin: 0 0 0.6em;
+    letter-spacing: -0.02em;
 }
 
 h3 {
     font-size: var(--text-h3);
-    margin: 0 0 0.4em;
+    letter-spacing: -0.01em;
 }
 
-/* Angenehme Zeilenlänge für Fliesstext */
-p,
-li {
+h4 {
+    font-size: 1rem;
+}
+
+p {
     max-width: var(--measure);
+    margin: 0;
     text-wrap: pretty;
+}
+
+ul,
+dl,
+dd {
+    margin: 0;
+    padding: 0;
+}
+
+ul {
+    list-style: none;
 }
 
 a {
@@ -101,181 +159,266 @@ a:hover {
     text-decoration-thickness: 2px;
 }
 
-/* Ruhiger, heller Header; ab Tablet-Breite bleibt er beim Scrollen sichtbar */
+/* Sichtbarer Fokus für Tastatur-Navigation */
+:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
+main:focus {
+    outline: none;
+}
+
+.visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link {
+    position: fixed;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 20;
+    padding: 0.625rem 1rem;
+    border-radius: var(--radius-m);
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+
+    &:not(:focus) {
+        translate: 0 -200%;
+    }
+}
+
+
+/* --- Header --- */
+
 .site-header {
+    border-block-end: 1px solid var(--color-border);
     background-color: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
 }
 
-.header-inner {
-    max-width: var(--page-width);
-    margin-inline: auto;
-    padding: var(--space-m) var(--space-l);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-s) var(--space-l);
-}
-
-.brand h1 {
-    margin: 0;
-}
-
-.tagline {
-    margin: 0;
-    color: var(--color-text-muted);
-}
-
-.nav-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-s) var(--space-m);
-}
-
-.nav-list a {
-    display: inline-block;
-    padding-block: 0.25rem;
-    color: var(--color-text-muted);
-    text-decoration: none;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.375rem;
-    transition: color 150ms ease-out;
-}
-
-.nav-list a:hover {
-    color: var(--color-text);
-}
-
-.nav-list a[aria-current="true"] {
-    color: var(--color-accent);
-    text-decoration-line: underline;
-}
-
-@media (min-width: 48rem) and (min-height: 36rem) {
-    .site-header {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-    }
-
-    section[id] {
-        scroll-margin-top: 8rem;
-    }
-}
-
+.header-inner,
+.footer-inner,
 main {
     max-width: var(--page-width);
     margin-inline: auto;
-    padding: var(--space-xl) var(--space-l) 0;
+    padding-inline: var(--space-l);
 }
 
-section {
-    margin-bottom: var(--space-xl);
-}
-
-/* Projekte: subgrid hält Titel, Text, Tags und Link der Karten auf einer Linie */
-.project-grid {
+/* Schmal: Name und Umschalter oben, Navigation darunter */
+.header-inner {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: var(--space-m);
-}
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.25rem var(--space-l);
+    padding-block: 0.75rem;
 
-.project {
-    position: relative;
-    display: grid;
-    grid-row: span 4;
-    grid-template-rows: subgrid;
-    row-gap: 0.75rem;
-    padding: var(--space-l);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-l);
-
-    & h3,
-    & p {
-        margin: 0;
-    }
-
-    /* Die ganze Karte ist anklickbar */
-    & a::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-    }
-
-    &:hover {
-        border-color: var(--color-accent);
-        box-shadow: var(--shadow-lift);
+    & nav {
+        grid-row: 2;
+        grid-column: 1 / -1;
     }
 }
 
-.tags {
+.brand {
+    justify-self: start;
+    padding-block: 0.5rem;
+    color: var(--color-text);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.nav-list {
     display: flex;
     flex-wrap: wrap;
-    align-content: start;
-    gap: 0.375rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: 0 var(--space-l);
 
-    & li {
-        padding: 0.125rem 0.625rem;
-        border-radius: 999px;
-        background-color: var(--color-accent-soft);
-        color: var(--color-accent-strong);
-        font-size: 0.875rem;
+    & a {
+        display: block;
+        padding-block: 0.5rem;
+        color: var(--color-text-muted);
+        text-decoration: none;
+        text-underline-offset: 0.375rem;
+        transition: color 150ms ease-out;
+
+        &:hover {
+            color: var(--color-text);
+        }
+
+        &[aria-current="true"] {
+            color: var(--color-accent);
+            text-decoration: underline 2px;
+        }
     }
 }
 
-.project-footer {
-    margin-top: 0.5rem;
+@media (min-width: 45rem) {
+    .header-inner {
+        grid-template-columns: 1fr auto auto;
+        min-height: var(--header-height);
+
+        & nav {
+            grid-row: auto;
+            grid-column: auto;
+        }
+    }
 }
 
-/* Feste Zeilenhöhe, damit beim Laden des Datums nichts springt */
-.project .project-updated {
-    min-height: 1lh;
-    margin-top: 0.25rem;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
+@media (min-width: 45rem) and (min-height: 36rem) {
+    .site-header {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 10;
+    }
+
+    html {
+        scroll-padding-block-start: calc(var(--header-height) + var(--space-l));
+    }
+}
+
+
+/* --- Knöpfe und Icons --- */
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-s);
 }
 
 .button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
     padding: 0.5rem 1.125rem;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-m);
     background-color: var(--color-accent);
     color: var(--color-on-accent);
     font: inherit;
     font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
-    transition: background-color 150ms ease-out, scale 150ms ease-out;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, scale 150ms ease-out;
 
     &:hover {
         background-color: var(--color-accent-strong);
     }
 
-    &:active {
-        scale: 0.97;
+    &:not(:disabled):active {
+        scale: 0.96;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+}
+
+.button-quiet {
+    border-color: var(--color-control);
+    background-color: transparent;
+    color: var(--color-text);
+
+    &:not(:disabled):hover {
+        border-color: var(--color-accent);
+        background-color: var(--color-accent-soft);
+    }
+}
+
+.icon-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-m);
+    background-color: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background-color 150ms ease-out;
+
+    &:hover {
+        background-color: var(--color-accent-soft);
+    }
+}
+
+.text-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    text-decoration: underline from-font;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration-thickness: 2px;
     }
 }
 
 .icon {
-    inline-size: 1.25em;
-    block-size: 1.25em;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
     flex-shrink: 0;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* Zwei Icons am selben Platz: das zweite ersetzt das erste bei aktivem Zustand */
+.icon-swap {
+    display: inline-grid;
+
+    & .icon {
+        grid-area: 1 / 1;
+    }
+
+    & .icon:last-child {
+        opacity: 0;
+    }
+}
+
+[aria-pressed="true"] > .icon-swap,
+.is-done > .icon-swap {
+    & .icon:first-child {
+        opacity: 0;
+    }
+
+    & .icon:last-child {
+        opacity: 1;
+    }
+}
+
+
+/* --- Einstieg --- */
+
+section {
+    margin-block-end: var(--space-2xl);
+}
+
+.hero {
+    padding-block-start: var(--space-2xl);
+}
+
+.lead {
+    max-width: 40ch;
+    font-size: var(--text-lead);
+    color: var(--color-text-muted);
+}
+
+.hero .lead {
+    margin-block: var(--space-l);
 }
 
 /* Aufklappbarer Zusatztext: der Zustand kommt aus aria-expanded am Button */
@@ -290,43 +433,454 @@ section {
     overflow: hidden;
 
     & p {
-        margin-block: var(--space-m) 0;
+        padding-block-start: var(--space-l);
     }
 }
 
-[aria-expanded="true"] {
-    & .icon {
-        rotate: 180deg;
+#about-toggle[aria-expanded="true"] .icon {
+    rotate: 180deg;
+}
+
+.actions:has(#about-toggle[aria-expanded="true"]) + .more {
+    grid-template-rows: 1fr;
+    visibility: visible;
+}
+
+
+/* --- Projekte --- */
+
+.projects {
+    display: grid;
+    gap: var(--space-xl);
+    margin-block-start: var(--space-l);
+}
+
+.project {
+    display: grid;
+    gap: var(--space-l);
+    align-items: start;
+}
+
+@media (min-width: 56rem) {
+    .project {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: var(--space-xl);
+    }
+}
+
+.project-text {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-s);
+}
+
+.project-updated,
+.source {
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+}
+
+/* Feste Zeilenhöhe, damit beim Laden des Datums nichts springt */
+.project-updated {
+    min-height: 1lh;
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-block: 0.25rem;
+
+    & li {
+        padding: 0.125rem 0.625rem;
+        border-radius: 999px;
+        background-color: var(--color-accent-soft);
+        color: var(--color-accent-strong);
+        font-size: var(--text-small);
+    }
+}
+
+.panel {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-m);
+    padding: var(--space-m);
+    border-radius: var(--radius-l);
+    background-color: var(--color-surface);
+}
+
+
+/* --- Live-Karte der ISS --- */
+
+.iss-map {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-m);
+    background-color: var(--color-accent-soft);
+
+    & img {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        opacity: 0.55;
     }
 
-    & + .more {
-        grid-template-rows: 1fr;
+    & svg {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+    }
+}
+
+.iss-night {
+    fill: var(--color-night);
+}
+
+.iss-track {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.iss-track-future {
+    stroke-dasharray: 1 6;
+}
+
+/* Radius in Grad: auf schmalen Karten grösser, damit der Punkt sichtbar bleibt */
+.iss-marker circle {
+    r: 6px;
+}
+
+.iss-dot {
+    fill: var(--color-accent);
+    stroke: var(--color-bg);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+}
+
+.iss-pulse {
+    fill: var(--color-accent);
+    opacity: 0;
+}
+
+/* Ohne Daten gibt es noch keine Position zu zeigen */
+#iss:is([data-state="loading"], [data-state="error"]) .iss-marker {
+    visibility: hidden;
+}
+
+.iss-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--space-s);
+
+    & input {
+        grid-column: 1 / -1;
+        inline-size: 100%;
+        min-height: 1.5rem;
+        margin: 0;
+        cursor: pointer;
+
+        &:disabled {
+            cursor: default;
+        }
+    }
+}
+
+.iss-time {
+    font-weight: 600;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-s) var(--space-m);
+
+    & dt {
+        color: var(--color-text-muted);
+        font-size: var(--text-small);
+    }
+
+    & dd {
+        font-weight: 600;
+    }
+}
+
+@container (min-width: 32rem) {
+    .facts {
+        grid-template-columns: 1.6fr 0.8fr 1fr 1.1fr;
+    }
+
+    .iss-marker circle {
+        r: 4px;
+    }
+}
+
+
+/* --- Sprachanteile --- */
+
+.language-bar {
+    display: flex;
+    gap: 3px;
+    block-size: 1rem;
+    border-radius: 0.25rem;
+    overflow: hidden;
+
+    & span {
+        min-width: 0.375rem;
+        background-color: var(--segment-color);
+    }
+}
+
+.language-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--space-l);
+
+    & li {
+        display: flex;
+        align-items: center;
+        gap: 0.5ch;
+        min-height: 1lh;
+    }
+
+    & li::before {
+        content: "";
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        margin-inline-end: 0.25rem;
+        border-radius: 0.1875rem;
+        background-color: var(--segment-color);
+    }
+}
+
+/* Abstufungen der Akzentfarbe, in Balken und Legende gleich */
+.language-bar span,
+.language-list li {
+    --segment-color: var(--color-control);
+
+    &:nth-child(1) {
+        --segment-color: var(--color-accent);
+    }
+
+    &:nth-child(2) {
+        --segment-color: color-mix(in oklab, var(--color-accent) 60%, var(--color-surface));
+    }
+}
+
+
+/* --- Skills --- */
+
+#skills > p,
+.skill-groups {
+    margin-block-start: var(--space-m);
+}
+
+.skill-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-l) var(--space-xl);
+
+    & h3 {
+        margin-block-end: var(--space-s);
+        font-size: 1rem;
+        letter-spacing: 0;
+    }
+}
+
+.skill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.skill {
+    min-height: 2.75rem;
+    padding: 0.375rem 1.125rem;
+    border: 1px solid var(--color-control);
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, scale 150ms ease-out;
+
+    &:hover {
+        border-color: var(--color-accent);
+        background-color: var(--color-accent-soft);
+    }
+
+    &:active {
+        scale: 0.96;
+    }
+
+    &[aria-pressed="true"] {
+        border-color: var(--color-accent);
+        background-color: var(--color-accent);
+        color: var(--color-on-accent);
+    }
+}
+
+/* Platz freihalten, damit beim ersten Klick nichts springt */
+.skill-result {
+    min-height: 2lh;
+}
+
+
+/* --- Kontakt und Footer --- */
+
+#contact .lead {
+    margin-block: var(--space-m) var(--space-l);
+}
+
+.copy-status {
+    color: var(--color-text-muted);
+}
+
+.site-footer {
+    border-block-start: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-s) var(--space-l);
+    /* Unten Platz für den schwebenden Knopf "Nach oben" lassen */
+    padding-block: var(--space-l) calc(var(--space-l) + 3.5rem);
+
+    & p {
+        margin-inline-end: auto;
+    }
+}
+
+.to-top {
+    position: fixed;
+    inset-block-end: 1rem;
+    inset-inline-end: 1rem;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-bg);
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 200ms ease-out, visibility 200ms, background-color 150ms ease-out;
+
+    &.is-visible {
+        opacity: 1;
         visibility: visible;
     }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .project {
-        transition: translate 200ms var(--ease-out), border-color 200ms, box-shadow 200ms;
 
-        &:hover {
-            translate: 0 -0.125rem;
-        }
+/* --- Bewegung: nur, wenn sie erwünscht ist --- */
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* Der Einstieg erscheint einmal gestaffelt: Titel, Text, Knöpfe */
+    .hero > :is(h1, .lead, .actions) {
+        animation: rise 500ms var(--ease-out) both;
+    }
+
+    .hero > .lead {
+        animation-delay: 100ms;
+    }
+
+    .hero > .actions {
+        animation-delay: 200ms;
     }
 
     .more {
         transition: grid-template-rows 300ms var(--ease-out), visibility 300ms;
     }
 
-    .button .icon {
+    #about-toggle .icon {
         transition: rotate 300ms var(--ease-out);
+    }
+
+    .icon-swap .icon {
+        transition: opacity 300ms var(--ease-swap), scale 300ms var(--ease-swap), filter 300ms var(--ease-swap);
+    }
+
+    .icon-swap .icon:last-child,
+    :is([aria-pressed="true"], .is-done) > .icon-swap .icon:first-child {
+        scale: 0.25;
+        filter: blur(4px);
+    }
+
+    :is([aria-pressed="true"], .is-done) > .icon-swap .icon:last-child {
+        scale: 1;
+        filter: none;
+    }
+
+    /* Die Flugbahn zeichnet sich ein, sobald die Daten da sind */
+    .iss-tracks {
+        transition: clip-path 1200ms var(--ease-out);
+        clip-path: inset(-10px -10px -10px -10px);
+    }
+
+    #iss[data-state="loading"] .iss-tracks {
+        clip-path: inset(-10px 100% -10px -10px);
+    }
+
+    /* Live heisst: der Punkt pulsiert. Pausieren hält auch das an. */
+    #iss[data-state="live"] .iss-pulse {
+        animation: pulse 2.4s ease-out infinite;
+    }
+
+    .language-bar {
+        animation: unroll 700ms var(--ease-out) both;
+        animation-timeline: view();
+        animation-range: entry 20% entry 160%;
+    }
+
+    .to-top {
+        translate: 0 0.5rem;
+        transition-property: opacity, visibility, background-color, translate;
+
+        &.is-visible {
+            translate: 0 0;
+        }
     }
 }
 
-/* Ohne JavaScript: Text direkt zeigen, Button ausblenden */
+@keyframes rise {
+    from {
+        opacity: 0;
+        translate: 0 0.75rem;
+    }
+}
+
+@keyframes pulse {
+    from {
+        opacity: 0.5;
+        scale: 1;
+    }
+
+    to {
+        opacity: 0;
+        scale: 3.5;
+    }
+}
+
+@keyframes unroll {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+}
+
+
+/* --- Ohne JavaScript: Text direkt zeigen, reine Bedienelemente ausblenden --- */
+
 @media (scripting: none) {
-    .project-updated,
-    #about-toggle {
+    .js-only {
         display: none;
     }
 
@@ -334,23 +888,78 @@ section {
         grid-template-rows: 1fr;
         visibility: visible;
     }
+
+    .skill {
+        pointer-events: none;
+    }
 }
 
-/* Sichtbarer Fokus für Tastatur-Navigation */
-a:focus-visible,
-button:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
-}
 
-/* Footer passend zum hellen Header */
-footer {
-    border-top: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    text-align: center;
-    padding: var(--space-m);
-}
+/* --- Druckansicht: schlicht wie ein Lebenslauf --- */
 
-footer p {
-    margin-inline: auto;
+@media print {
+    :root,
+    :root[data-theme] {
+        color-scheme: light;
+        --space-2xl: 1.5rem;
+        --space-xl: 1.25rem;
+        --text-h1: 1.75rem;
+        --text-h2: 1.25rem;
+        --text-h3: 1.0625rem;
+        --text-lead: 1rem;
+    }
+
+    .js-only,
+    .site-header,
+    .site-footer,
+    .skip-link,
+    .to-top,
+    .hero .actions {
+        display: none;
+    }
+
+    .hero {
+        padding-block-start: 0;
+    }
+
+    .hero > * {
+        animation: none;
+    }
+
+    .more {
+        grid-template-rows: 1fr;
+        visibility: visible;
+    }
+
+    .project {
+        grid-template-columns: 1fr;
+        break-inside: avoid;
+    }
+
+    .button,
+    .skill,
+    .skill[aria-pressed="true"],
+    .tags li {
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font-weight: 400;
+    }
+
+    .skill-list,
+    .tags {
+        gap: 0 1rem;
+    }
+
+    /* Auf Papier ist die Adresse nützlicher als der Link */
+    main a[href^="http"]::after {
+        content: " (" attr(href) ")";
+        font-size: var(--text-small);
+    }
+
+    .visually-hidden {
+        display: none;
+    }
 }
