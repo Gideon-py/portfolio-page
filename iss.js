@@ -1,266 +1,215 @@
 "use strict";
-
-// Live-Position der ISS: Die API liefert alle 5 Minuten einen Punkt der Flugbahn,
-// dazwischen wird die Position berechnet. Das spart Anfragen und läuft flüssig.
-// Nutzt den Helfer $ aus script.js.
-
-const ISS_API = "https://api.wheretheiss.at/v1/satellites/25544/positions";
-const BERN = { latitude: 46.948, longitude: 7.447 };
-const EARTH_RADIUS = 6371;
-const EARTH_ROTATION = 360 / 86164; // Grad pro Sekunde
-
-const RANGE = 45 * 60; // Der Regler reicht 45 Minuten zurück und voraus
-const STEP = 5 * 60;
-const RELOAD_AFTER = 45 * 60;
-const POINTS_PER_REQUEST = 10;
-
-const iss = {
-    panel: $("#iss"),
-    time: $("#iss-time"),
-    toggle: $("#iss-toggle"),
-    range: $("#iss-range"),
-    marker: $("#iss-marker"),
-};
-
-let track = [];
-let loadedAt = 0;
-let pausedAt = null; // null heisst: live
-let hasStarted = false;
-let timer;
+// Archiv von wheretheiss.at, 16.12.2026. Breite, Länge und Höhe in km alle fünf Minuten.
+const startTime = 1797447288;
+const sampleInterval = 300;
+const halfWindow = 45 * 60;
+const refreshAfter = sampleInterval - 45;
+const archive = [
+  [-51.614351, 10.856226, 437.815],
+  [-49.272177, 39.823163, 437.939],
+  [-40.299929, 62.788812, 434.857],
+  [-27.556559, 79.149373, 429.831],
+  [-13.033005, 91.635513, 424.63],
+  [2.164913, 102.570573, 420.81],
+  [17.273022, 113.764899, 419.102],
+  [31.467753, 127.129671, 419.189],
+  [43.426627, 145.229257, 419.965],
+  [50.779609, 170.494653, 420.156],
+  [50.744577, -159.94065, 418.981],
+  [43.331593, -134.722618, 416.577],
+  [31.32573, -116.660043, 413.98],
+  [17.090042, -103.307598, 412.677],
+  [1.945862, -92.103326, 413.915],
+  [-13.27844, -81.133763, 418.058],
+  [-27.808605, -68.577156, 424.319],
+  [-40.520632, -52.090637, 431.007],
+  [-49.396097, -28.954747, 436.158],
+].map(([latitude, longitude, altitude], i) => ({
+  latitude,
+  longitude,
+  altitude,
+  timestamp: startTime + i * sampleInterval,
+}));
 
 const now = () => Date.now() / 1000;
-const toRadians = (degrees) => degrees * Math.PI / 180;
-const toDegrees = (radians) => radians * 180 / Math.PI;
-const wrapLongitude = (longitude) => ((longitude + 540) % 360 + 360) % 360 - 180;
+const api = "https://api.wheretheiss.at/v1/satellites/25544/positions?units=kilometers&timestamps=";
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let track = archive,
+  base = startTime + halfWindow,
+  live = false,
+  updating = false;
+let timer = null,
+  pauseTime = null,
+  session = 0;
+const tracker = document.querySelector("#iss");
+const range = tracker.querySelector("#minutes");
+const liveButton = tracker.querySelector("#live");
+const clock = tracker.querySelector("#clock");
+const trackNote = tracker.querySelector("#track-note");
+const degrees = Math.PI / 180;
+// Für die Interpolation im Inertialsystem die Erddrehung berücksichtigen.
+const rotation = 360 / 86164;
+function unitVector(point) {
+  const lat = point.latitude * degrees;
+  const lon = (point.longitude + (point.timestamp - base) * rotation) * degrees;
+  return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+}
+function position(time) {
+  const n = Math.max(
+    0,
+    Math.min(track.length - 2, Math.floor((time - track[0].timestamp) / sampleInterval))
+  );
+  const from = track[n],
+    to = track[n + 1],
+    f = (time - from.timestamp) / (to.timestamp - from.timestamp);
+  const a = unitVector(from),
+    b = unitVector(to);
+  const angle = Math.acos(
+    Math.max(
+      -1,
+      Math.min(
+        1,
+        a.reduce((sum, x, i) => sum + x * b[i], 0)
+      )
+    )
+  );
+  const [x, y, z] = a.map((item, i) =>
+    angle < 1e-6
+      ? item
+      : (item * Math.sin((1 - f) * angle) + b[i] * Math.sin(f * angle)) / Math.sin(angle)
+  );
+  const lon = ((Math.atan2(y, x) / degrees - (time - base) * rotation + 540) % 360) - 180;
+  const lat = Math.asin(z) / degrees;
+  return {
+    lon,
+    lat,
+    x: 180 + lon,
+    y: 90 - lat,
+    altitude: Math.round(from.altitude + (to.altitude - from.altitude) * f),
+  };
+}
+function route(from, to) {
+  let d = "",
+    prevX = null;
+  for (let t = from; t <= to; t += 30) {
+    const { x, y } = position(t);
+    d += (prevX === null || Math.abs(x - prevX) > 180 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2);
+    prevX = x;
+  }
+  return d;
+}
+const dateFormat = new Intl.DateTimeFormat("de-CH", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const timeFormat = new Intl.DateTimeFormat("de-CH", { timeStyle: "medium" });
+const coord = (value) => Math.abs(value).toFixed(1) + "°";
+function showTrack() {
+  const center = live ? (pauseTime ?? now()) : base;
+  const at = center + Number(range.value) * 60;
+  const p = position(at);
+  document.querySelector("#past").setAttribute("d", route(center - halfWindow, at));
+  document.querySelector("#future").setAttribute("d", route(at, center + halfWindow));
+  document.querySelector("#marker").setAttribute("transform", "translate(" + p.x + " " + p.y + ")");
+  document.querySelector("#tracked").textContent =
+    coord(p.lat) + (p.lat < 0 ? " S" : " N") + "  " + coord(p.lon) + (p.lon < 0 ? " W" : " O");
+  document.querySelector("#altitude").textContent = p.altitude + " km Höhe";
+  const prefix = !live ? "Archiv" : pauseTime === null ? "Live" : "Pausiert";
+  clock.value = prefix + " · " + timeFormat.format(at * 1000) + " Uhr";
+  range.setAttribute("aria-valuetext", clock.value);
+  if (!updating) {
+    liveButton.textContent = !live ? "Live laden" : pauseTime === null ? "Pausieren" : "Zurück zu live";
+  }
+  const note =
+    (live ? "Bahndaten vom " : "Gespeicherte Bahndaten vom ") +
+    dateFormat.format(at * 1000) +
+    ". Alle Zeiten in deiner Ortszeit.";
+  if (note !== trackNote.textContent) trackNote.textContent = note;
+}
 
+function useArchive() {
+  clearInterval(timer);
+  track = archive;
+  base = startTime + halfWindow;
+  pauseTime = null;
+  live = false;
+  range.value = 0;
+}
 
-// --- Daten laden ---
-
-const fetchPositions = async (times) => {
-    const response = await fetch(`${ISS_API}?timestamps=${times.join(",")}&units=kilometers`);
-
-    if (!response.ok) {
-        throw new Error(`ISS-API: Status ${response.status}`);
-    }
-
-    return response.json();
-};
-
-const loadTrack = async () => {
-    const start = Math.floor(now());
-    const requests = [];
-    let times = [];
-
-    for (let time = start - RANGE; time <= start + RELOAD_AFTER + RANGE; time += STEP) {
-        times.push(time);
-
-        if (times.length === POINTS_PER_REQUEST) {
-            requests.push(fetchPositions(times));
-            times = [];
-        }
-    }
-
-    if (times.length > 0) {
-        requests.push(fetchPositions(times));
-    }
-
-    track = (await Promise.all(requests)).flat();
-    loadedAt = start;
-};
-
-
-// --- Geometrie ---
-
-// Punkt auf der Einheitskugel. Die Erddrehung wird herausgerechnet,
-// weil die Bahn nur im ruhenden Raum ein gleichmässiger Kreis ist.
-const toVector = ({ latitude, longitude, timestamp }) => {
-    const lat = toRadians(latitude);
-    const lon = toRadians(longitude + EARTH_ROTATION * (timestamp - loadedAt));
-
-    return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
-};
-
-const positionAt = (time) => {
-    const step = Math.floor((time - track[0].timestamp) / STEP);
-    const index = Math.min(Math.max(step, 0), track.length - 2);
-    const from = track[index];
-    const to = track[index + 1];
-    const progress = (time - from.timestamp) / STEP;
-    const mix = (key) => from[key] + (to[key] - from[key]) * progress;
-
-    // Auf dem Kreisbogen zwischen den beiden Punkten interpolieren
-    const a = toVector(from);
-    const b = toVector(to);
-    const angle = Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
-    const weightA = Math.sin((1 - progress) * angle) / Math.sin(angle);
-    const weightB = Math.sin(progress * angle) / Math.sin(angle);
-    const [x, y, z] = a.map((value, i) => value * weightA + b[i] * weightB);
-
-    return {
-        latitude: toDegrees(Math.asin(z)),
-        longitude: wrapLongitude(toDegrees(Math.atan2(y, x)) - EARTH_ROTATION * (time - loadedAt)),
-        altitude: mix("altitude"),
-        velocity: mix("velocity"),
-    };
-};
-
-const distanceToBern = ({ latitude, longitude }) => {
-    const lat = toRadians(latitude);
-    const bernLat = toRadians(BERN.latitude);
-    const cosine = Math.sin(lat) * Math.sin(bernLat)
-        + Math.cos(lat) * Math.cos(bernLat) * Math.cos(toRadians(longitude - BERN.longitude));
-
-    return EARTH_RADIUS * Math.acos(cosine);
-};
-
-// Kartenkoordinaten: ein Grad entspricht einer Einheit im SVG
-const toMap = ({ latitude, longitude }) => [longitude + 180, 90 - latitude];
-
-const trackPath = (from, to) => {
-    let path = "";
-    let previousX = null;
-
-    for (let time = from; time <= to; time += 60) {
-        const [x, y] = toMap(positionAt(time));
-        // Am Kartenrand neu ansetzen, statt quer über die Karte zu zeichnen
-        const startsNewLine = previousX === null || Math.abs(x - previousX) > 180;
-
-        path += `${startsNewLine ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
-        previousX = x;
-    }
-
-    return path;
-};
-
-// Fläche, auf der gerade Nacht ist
-const nightPath = (time) => {
-    const { solar_lat: sunLatitude, solar_lon: startLongitude, timestamp } = track[0];
-    const sunLongitude = startLongitude - (time - timestamp) / 240; // 1 Grad in 4 Minuten
-    const tilt = Math.tan(toRadians(sunLatitude || 0.01));
+async function loadLive() {
+  const token = ++session;
+  updating = true;
+  clearInterval(timer);
+  liveButton.disabled = true;
+  liveButton.textContent = "Lade …";
+  // Die API erlaubt zehn Zeitpunkte pro Anfrage. Der zusätzliche Punkt deckt
+  // die Zeit bis zur nächsten Aktualisierung der Live-Ansicht ab.
+  const start = Math.floor(now());
+  try {
     const points = [];
-
-    for (let x = 0; x <= 360; x += 4) {
-        const edge = Math.atan(-Math.cos(toRadians(x - 180 - sunLongitude)) / tilt);
-
-        points.push(`${x} ${(90 - toDegrees(edge)).toFixed(1)}`);
+    for (const offset of [-halfWindow, sampleInterval]) {
+      if (points.length) await wait(1100);
+      if (session !== token) return;
+      const stamps = Array.from({ length: 10 }, (_, k) => start + offset + sampleInterval * k);
+      const res = await fetch(api + stamps.join(","), {
+        signal: AbortSignal.timeout(6500),
+        referrerPolicy: "no-referrer",
+      });
+      if (!res.ok) throw new Error("ISS service unavailable");
+      const data = await res.json();
+      if (
+        data.length !== stamps.length ||
+        !data.every(
+          (p, j) =>
+            p.timestamp === stamps[j] && [p.latitude, p.longitude, p.altitude].every(Number.isFinite)
+        )
+      )
+        throw new Error("Missing positions");
+      if (session !== token) return;
+      points.push(...data);
     }
-
-    // Steht die Sonne im Norden, liegt die Nacht unterhalb der Linie, sonst oberhalb
-    const pole = sunLatitude > 0 ? 180 : 0;
-
-    return `M0 ${pole}L${points.join("L")}L360 ${pole}Z`;
-};
-
-
-// --- Anzeige ---
-
-const wholeNumber = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
-const coordinate = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const clock = new Intl.DateTimeFormat("de-CH", { timeStyle: "medium" });
-const minutesFromNow = new Intl.RelativeTimeFormat("de");
-
-const describeTime = (time, offset) => {
-    let label = pausedAt === null ? "Live" : "Pausiert";
-
-    if (offset !== 0) {
-        label = minutesFromNow.format(offset, "minute");
-        label = label[0].toUpperCase() + label.slice(1);
+    track = points;
+    base = start;
+    live = true;
+    pauseTime = null;
+    range.value = 0;
+    timer = setInterval(() => {
+      if (pauseTime !== null || document.hidden) return;
+      if (now() - base > refreshAfter) loadLive();
+      else showTrack();
+    }, 1000);
+  } catch {
+    if (session !== token) return;
+    useArchive();
+  } finally {
+    if (session === token) {
+      updating = false;
+      liveButton.disabled = false;
+      showTrack();
+      if (!live) trackNote.textContent = "Live-Daten gerade nicht verfügbar. " + trackNote.textContent;
     }
-
-    return `${label}, ${clock.format(time * 1000)} Uhr`;
-};
-
-const formatPosition = ({ latitude, longitude }) => {
-    const northSouth = latitude >= 0 ? "N" : "S";
-    const eastWest = longitude >= 0 ? "O" : "W";
-
-    // Geschützte Leerzeichen, damit die Himmelsrichtung nicht allein umbricht
-    return `${coordinate.format(Math.abs(latitude))}°\u00a0${northSouth}, ${coordinate.format(Math.abs(longitude))}°\u00a0${eastWest}`;
-};
-
-const render = () => {
-    const base = pausedAt ?? now();
-    const offset = Number(iss.range.value);
-    const time = base + offset * 60;
-    const position = positionAt(time);
-
-    $("#iss-past").setAttribute("d", trackPath(base - RANGE, base));
-    $("#iss-future").setAttribute("d", trackPath(base, base + RANGE));
-    $("#iss-night").setAttribute("d", nightPath(time));
-    iss.marker.setAttribute("transform", `translate(${toMap(position).join(" ")})`);
-
-    iss.time.textContent = describeTime(time, offset);
-    iss.range.setAttribute("aria-valuetext", iss.time.textContent);
-    $("#iss-position").textContent = formatPosition(position);
-    $("#iss-altitude").textContent = `${wholeNumber.format(position.altitude)} km`;
-    $("#iss-velocity").textContent = `${wholeNumber.format(position.velocity)} km/h`;
-    $("#iss-distance").textContent = `${wholeNumber.format(distanceToBern(position))} km`;
-};
-
-const setPaused = (paused) => {
-    pausedAt = paused ? (pausedAt ?? now()) : null;
-    iss.panel.dataset.state = paused ? "paused" : "live";
-    iss.toggle.textContent = paused ? "Zurück zu live" : "Pausieren";
-};
-
-const start = async () => {
-    hasStarted = true;
-    iss.panel.dataset.state = "loading";
-    iss.toggle.disabled = true;
-
-    try {
-        await loadTrack();
-        iss.range.disabled = false;
-        setPaused(false);
-        render();
-    } catch {
-        iss.panel.dataset.state = "error";
-        iss.time.textContent = "Die Live-Daten sind gerade nicht erreichbar.";
-        iss.toggle.textContent = "Erneut versuchen";
-    }
-
-    iss.toggle.disabled = false;
-};
-
-const tick = () => {
-    if (iss.panel.dataset.state !== "live" || document.hidden) {
-        return;
-    }
-
-    if (now() - loadedAt > RELOAD_AFTER) {
-        start();
-    } else {
-        render();
-    }
-};
-
-iss.toggle.addEventListener("click", () => {
-    if (iss.panel.dataset.state === "error") {
-        start();
-        return;
-    }
-
-    setPaused(pausedAt === null);
-    iss.range.value = 0;
-    render();
+  }
+}
+liveButton.addEventListener("click", () => {
+  if (!live || (pauseTime !== null && now() - base > refreshAfter)) return loadLive();
+  if (pauseTime === null) pauseTime = now();
+  else {
+    pauseTime = null;
+    range.value = 0;
+  }
+  showTrack();
 });
-
-iss.range.addEventListener("input", () => {
-    setPaused(true);
-    render();
+range.addEventListener("input", () => {
+  if (live && pauseTime === null) pauseTime = now();
+  showTrack();
 });
-
-// Erst laden, wenn die Karte in die Nähe kommt, und nur rechnen, solange sie sichtbar ist
-new IntersectionObserver(([entry]) => {
-    clearInterval(timer);
-
-    if (!entry.isIntersecting) {
-        return;
-    }
-
-    if (!hasStarted) {
-        start();
-    }
-
-    timer = setInterval(tick, 1000);
-}, { rootMargin: "200px" }).observe(iss.panel);
+tracker.addEventListener("close", () => {
+  // Spät eintreffende Antworten dürfen die nächste Sitzung nicht überschreiben.
+  session++;
+  updating = false;
+  liveButton.disabled = false;
+  useArchive();
+  showTrack();
+});
+showTrack();
