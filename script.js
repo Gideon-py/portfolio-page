@@ -33,40 +33,12 @@ for (const button of views) {
 }
 $("#print").addEventListener("click", () => window.print());
 
-// Die Projektkarte dient auch als interaktive Vorschau im Dialog.
-const map = $("#bern-poster").cloneNode(true);
-map.removeAttribute("id");
-map.removeAttribute("aria-hidden");
-map.setAttribute("role", "img");
-map.setAttribute("aria-label", "Beispielweg in Bern zum Schulhaus Spitalacker");
-$("#map-slot").append(map);
-const calm = map.querySelector(".route-line").getAttribute("d");
-const quick =
-  "M231 419 281 372 399 267 423 248 439 245 514 240 568 235 580 229 589 206 599 189 609 185 697 213 823 260 843 197 874 181";
-const routes = all("[data-route]");
-function changeRoute(button) {
-  const fast = button.dataset.route === "fast";
-  select(routes, button);
-  map
-    .querySelectorAll(".route-line,.route-halo")
-    .forEach((item) => item.setAttribute("d", fast ? quick : calm));
-  map.querySelector(".duration-number").textContent = fast ? "11 Min." : "12 Min.";
-  $("#summary").textContent = fast
-    ? "Die kürzere Variante dauert 11 Minuten und folgt länger der Viktoriastrasse. Im Beispiel gibt es vier Strassenquerungen."
-    : "Der Weg durch die Nebenstrassen dauert 12 Minuten. Im Beispiel gibt es zwei Strassenquerungen.";
-}
-for (const button of routes) {
-  button.addEventListener("click", () => changeRoute(button));
-}
-changeRoute(routes[0]);
-
 // Ohne Dialogunterstützung öffnen die Projektlinks direkt den Quellcode.
 for (const trigger of all("[data-open]")) {
   const modal = document.getElementById(trigger.dataset.open);
   trigger.addEventListener("click", (event) => {
     if (!modal.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (modal.id === "safe") changeRoute(routes[0]);
     modal.showModal();
     modal.scrollTop = 0;
   });
